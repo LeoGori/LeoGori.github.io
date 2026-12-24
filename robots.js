@@ -108,6 +108,14 @@
 
   KINDS.push({frames:[['open',0,0],['open',0,1],['open',1,0],['shut',1,1],['shut',1,0],['shut',0,1],['shut',0,0],['open',0,1]].map(a=>paint(panda(...a))),rate:190,speed:34,bob:0});
 
+  // What each robot says when it stands on a video of itself. The key is the video's file name.
+  const LINES=[
+    {ergocub:["Oh! That's me!","Hey, I'm in this one!","That's me, after training!"]},
+    {r1:["Oh! That's me!","Hey, I'm on TV!","Look, that's my good side!"]},
+    {lamp:["Oh! That's me!","I switched that lamp on!"],card:["Oh! That's me!","That's me with the card!"],
+     shaker:["Oh! That's me!","That's me with the shaker!"],cup:["Oh! That's me!","That's me with the cup!"]}];
+  KINDS.forEach((k,i)=>{k.lines=LINES[i]});
+
   // Robots live in one of two layers, so the browser itself keeps them in place while scrolling:
   // 'page' scrolls with the content, 'floor' is pinned to the bottom of the screen.
   // y is where the feet are: page pixels in 'page', pixels from the bottom edge (0 or less) in 'floor'.
@@ -122,11 +130,11 @@
   // Edges in the page to stand on. Measured once, then again only if the layout changes.
   const measure=()=>{
     const list=[[document.querySelector('header'),'bottom'],[document.querySelector('footer'),'top'],
-      ...[...document.querySelectorAll('main video')].map(v=>[v,'top'])];
+      ...[...document.querySelectorAll('video')].map(v=>[v,'top'])];
     const old=spots;
     spots=list.map(([el,edge])=>{
       const r=el.getBoundingClientRect();
-      return{el,floor:false,y:Math.round(r[edge]+scrollY),x0:Math.max(0,r.left),x1:Math.min(width(),r.right)};
+      return{el,name:(el.getAttribute('src')||'').replace(/^.*\/|\..*$/g,''),floor:false,y:Math.round(r[edge]+scrollY),x0:Math.max(0,r.left),x1:Math.min(width(),r.right)};
     });
     for(const b of bots){
       const same=l=>l&&!l.floor?spots.find(n=>n.el===l.el):l;
@@ -140,11 +148,27 @@
     b.y+=floor?-scrollY-height():scrollY+height();
     b.floor=floor;layers[floor?'floor':'page'].append(b.el);
   };
-  const hop=b=>{
+  // One robot at a time gets to talk: 'star' is the one talking, or on its way to its video.
+  let star=null;
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const hush=b=>{b.bubble?.remove();b.bubble=null;b.talk=0;if(star===b)star=null};
+  const speak=b=>{
+    const[w,h]=size(b),lines=b.kind.lines[b.ledge.name],d=document.createElement('div');
+    star=b;b.talk=2.8;b.quiet=rand(16,28);
+    d.className='say';d.textContent=lines[b.said++%lines.length];b.el.after(d);b.bubble=d;
+    const bw=d.offsetWidth,bh=d.offsetHeight,top=b.y-h;
+    let x=b.x+w/2-bw/2,y=top-bh-10,side='up';
+    // No room above: talk sideways instead.
+    if(y<scrollY+4){side=b.x>bw+20?'left':'right';x=side==='left'?b.x-bw-10:b.x+w+10;y=top+6}
+    x=Math.max(8,Math.min(x,width()-bw-8));
+    d.classList.add(side);d.style.left=x+'px';d.style.top=y+'px';
+    d.style.setProperty('--tail',Math.max(12,Math.min(bw-12,b.x+w/2-x))+'px');
+  };
+  const hop=(b,to)=>{
     const[w,h]=size(b);
-    const near=[FLOOR,...spots].filter(l=>l!==b.ledge&&inView(l,h)&&l.x1-l.x0>w*1.5);
+    const near=to?[to]:[FLOOR,...spots].filter(l=>l!==b.ledge&&inView(l,h)&&l.x1-l.x0>w*1.5);
     if(!near.length)return;
-    const l=near[Math.floor(Math.random()*near.length)];
+    const l=pick(near);
     place(b,l.floor);
     const x=Math.min(l.x1-w,Math.max(l.x0,b.x+rand(-150,150)));
     b.hop={t:0,x0:b.x,y0:b.y,x1:x,ledge:l};b.dir=x<b.x?-1:1;
@@ -162,14 +186,32 @@
       const j=b.hop;j.t=Math.min(1,j.t+dt/.75);
       b.x=j.x0+(j.x1-j.x0)*j.t;
       b.y=j.y0+(j.ledge.y-j.y0)*j.t-Math.sin(Math.PI*j.t)*70;
-      if(j.t===1){b.ledge=j.ledge;b.hop=null;b.next=rand(4,11)}
+      if(j.t===1){
+        b.ledge=j.ledge;b.hop=null;b.next=rand(4,11);
+        if(b.kind.lines[b.ledge.name]&&b.quiet<=0&&(!star||star===b))speak(b);else if(star===b)star=null;
+      }
       return;
     }
     b.y=b.ledge.y;
     // Left behind by scrolling: wait for the page to stop, then hop in from the nearest screen edge.
+    b.quiet-=dt;
     if(!inView(b.ledge,h)){
+      hush(b);
       if(settled){b.y=Math.max(scrollY,Math.min(scrollY+height()+h,b.y));hop(b)}
       return;
+    }
+    if(b.talk>0){
+      // Two excited little jumps, then stand still until done.
+      b.talk-=dt;const t=2.8-b.talk;
+      if(t<.7)b.y-=Math.abs(Math.sin(t/.35*Math.PI))*8;
+      b.frame=1%b.kind.frames.length;
+      if(b.talk<=0){hush(b);b.next=rand(3,6)}
+      return;
+    }
+    if(!star&&settled&&b.quiet<=0){
+      const own=spots.filter(l=>b.kind.lines[l.name]&&inView(l,h));
+      if(own.includes(b.ledge)){speak(b);return}
+      if(own.length){star=b;hop(b,pick(own));return}
     }
     b.next-=dt;
     if(b.next<0&&settled){b.next=rand(4,11);hop(b);if(b.hop)return}
@@ -182,7 +224,7 @@
   const keepInView=b=>{
     const[w,h]=size(b);
     if(b.floor||inView(b,h))return;
-    b.hop=null;b.ledge=FLOOR;place(b,true);b.y=0;b.x=Math.max(0,Math.min(b.x,width()-w));draw(b);
+    hush(b);b.hop=null;b.ledge=FLOOR;place(b,true);b.y=0;b.x=Math.max(0,Math.min(b.x,width()-w));draw(b);
   };
   const tick=now=>{
     // The first frame's timestamp can be earlier than start(), so never step backwards.
@@ -199,7 +241,7 @@
     // Only a new width counts. Phones also change the height whenever the address bar slides away.
     if(width()!==wide){
       wide=width();
-      for(const b of bots){const l=b.hop?b.hop.ledge:b.ledge;b.hop=null;b.ledge=l;b.x=Math.max(l.x0,Math.min(b.x,l.x1-size(b)[0]))}
+      for(const b of bots){const l=b.hop?b.hop.ledge:b.ledge;hush(b);b.hop=null;b.ledge=l;b.x=Math.max(l.x0,Math.min(b.x,l.x1-size(b)[0]))}
     }
     redraw();
   });
@@ -215,7 +257,7 @@
     const home=inView(spots[0],90)?spots[0]:FLOOR;
     bots=KINDS.map((kind,i)=>{
       const el=document.createElement('canvas');layers[home.floor?'floor':'page'].append(el);
-      const b={kind,el,ledge:home,floor:home.floor,x:width()*[.06,.42,.22][i],y:home.y,dir:i===1?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null};
+      const b={kind,el,ledge:home,floor:home.floor,x:width()*[.06,.42,.22][i],y:home.y,dir:i===1?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null,talk:0,said:0,quiet:[5,3,1.5][i],bubble:null};
       draw(b);return b;
     });
     layout.observe(document.body);

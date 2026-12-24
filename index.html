@@ -32,6 +32,9 @@ header{padding-top:16px}
 .bots.floor{position:fixed}
 .bots canvas{position:absolute;left:0;top:0;image-rendering:pixelated;will-change:transform}
 .floor canvas{top:auto;bottom:0}
+.say{position:absolute;padding:5px 11px;border-radius:6px;background:var(--head);color:var(--band);font-weight:600;font-size:15px;line-height:1.35;white-space:nowrap}
+.say::after{content:"";position:absolute;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
+.up::after{left:calc(var(--tail) - 5px);bottom:-4px}.left::after{right:-4px;top:11px}.right::after{left:-4px;top:11px}
 header>.intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
 header p{font-size:clamp(18px,1.8vw,21px);max-width:34em;margin:0}
 figure{margin:0}
@@ -63,7 +66,7 @@ button{font:inherit;color:inherit;background:none;border:1.5px solid;border-radi
 }
 </script>
 <!-- Change v whenever robots.js changes, or browsers may pair this page with an old copy. -->
-<script src="robots.js?v=f8fd7cbf" defer></script>
+<script src="robots.js?v=840a18f2" defer></script>
 </head>
 <body>
 <header>
