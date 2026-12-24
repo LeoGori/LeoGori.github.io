@@ -134,14 +134,17 @@
     const old=spots;
     spots=list.map(([el,edge])=>{
       const r=el.getBoundingClientRect();
-      return{el,name:(el.getAttribute('src')||'').replace(/^.*\/|\..*$/g,''),floor:false,y:Math.round(r[edge]+scrollY),x0:Math.max(0,r.left),x1:Math.min(width(),r.right)};
+      return{el,name:(el.getAttribute('src')||'').replace(/^.*\/|\..*$/g,''),floor:false,y:Math.round(r[edge]+scrollY),top:r.top+scrollY,bottom:r.bottom+scrollY,x0:Math.max(0,r.left),x1:Math.min(width(),r.right)};
     });
     for(const b of bots){
       const same=l=>l&&!l.floor?spots.find(n=>n.el===l.el):l;
-      b.ledge=same(b.ledge);if(b.hop)b.hop.ledge=same(b.hop.ledge);
+      b.ledge=same(b.ledge);if(b.hop)b.hop.ledge=same(b.hop.ledge);if(b.about)b.about=same(b.about);
     }
   };
   const inView=(l,h)=>l.floor||(l.y-scrollY>h&&l.y-scrollY<=height());
+
+  // The whole video is on screen, top to bottom.
+  const whole=l=>l.top>=scrollY-1&&l.bottom<=scrollY+height()+1;
 
   const place=(b,floor)=>{
     if(b.floor===floor)return;
@@ -151,26 +154,31 @@
   // One robot at a time gets to talk: 'star' is the one talking, or on its way to its video.
   let star=null;
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  const hush=b=>{b.bubble?.remove();b.bubble=null;b.talk=0;if(star===b)star=null};
+  const QUIET=60; // seconds a robot stays silent after each exclamation
+  const hush=b=>{
+    if(b.bubble){b.bubble.remove();b.bubble=null;b.quiet=performance.now()+QUIET*1000}
+    b.talk=0;b.about=null;if(star===b)star=null;
+  };
   const speak=b=>{
-    const[w,h]=size(b),lines=b.kind.lines[b.ledge.name],d=document.createElement('div');
-    star=b;b.talk=2.8;b.quiet=rand(16,28);
+    const[w,h]=size(b),lines=b.kind.lines[b.about.name],d=document.createElement('div');
+    star=b;b.talk=2.8;
     d.className='say';d.textContent=lines[b.said++%lines.length];b.el.after(d);b.bubble=d;
-    const bw=d.offsetWidth,bh=d.offsetHeight,top=b.y-h;
+    const bw=d.offsetWidth,bh=d.offsetHeight,top=b.y-h+(b.floor?height():0),edge=b.floor?0:scrollY;
     let x=b.x+w/2-bw/2,y=top-bh-10,side='up';
     // No room above: talk sideways instead.
-    if(y<scrollY+4){side=b.x>bw+20?'left':'right';x=side==='left'?b.x-bw-10:b.x+w+10;y=top+6}
+    if(y<edge+4){side=b.x>bw+20?'left':'right';x=side==='left'?b.x-bw-10:b.x+w+10;y=top+6}
     x=Math.max(8,Math.min(x,width()-bw-8));
     d.classList.add(side);d.style.left=x+'px';d.style.top=y+'px';
     d.style.setProperty('--tail',Math.max(12,Math.min(bw-12,b.x+w/2-x))+'px');
   };
-  const hop=(b,to)=>{
+  // 'about' is the robot's own video, when it is hopping over to talk about it.
+  const hop=(b,to,about)=>{
     const[w,h]=size(b);
     const near=to?[to]:[FLOOR,...spots].filter(l=>l!==b.ledge&&inView(l,h)&&l.x1-l.x0>w*1.5);
     if(!near.length)return;
     const l=pick(near);
     place(b,l.floor);
-    const x=Math.min(l.x1-w,Math.max(l.x0,b.x+rand(-150,150)));
+    const box=about||l,x=Math.min(box.x1-w,Math.max(box.x0,b.x+rand(-150,150)));
     b.hop={t:0,x0:b.x,y0:b.y,x1:x,ledge:l};b.dir=x<b.x?-1:1;
   };
   const draw=b=>{
@@ -188,19 +196,19 @@
       b.y=j.y0+(j.ledge.y-j.y0)*j.t-Math.sin(Math.PI*j.t)*70;
       if(j.t===1){
         b.ledge=j.ledge;b.hop=null;b.next=rand(4,11);
-        if(b.kind.lines[b.ledge.name]&&b.quiet<=0&&(!star||star===b))speak(b);else if(star===b)star=null;
+        if(b.about&&whole(b.about))speak(b);else if(star===b)hush(b);
       }
       return;
     }
     b.y=b.ledge.y;
     // Left behind by scrolling: wait for the page to stop, then hop in from the nearest screen edge.
-    b.quiet-=dt;
     if(!inView(b.ledge,h)){
       hush(b);
       if(settled){b.y=Math.max(scrollY,Math.min(scrollY+height()+h,b.y));hop(b)}
       return;
     }
     if(b.talk>0){
+      if(!whole(b.about)){hush(b);return}
       // Two excited little jumps, then stand still until done.
       b.talk-=dt;const t=2.8-b.talk;
       if(t<.7)b.y-=Math.abs(Math.sin(t/.35*Math.PI))*8;
@@ -208,10 +216,13 @@
       if(b.talk<=0){hush(b);b.next=rand(3,6)}
       return;
     }
-    if(!star&&settled&&b.quiet<=0){
-      const own=spots.filter(l=>b.kind.lines[l.name]&&inView(l,h));
-      if(own.includes(b.ledge)){speak(b);return}
-      if(own.length){star=b;hop(b,pick(own));return}
+    if(!star&&settled&&performance.now()>b.quiet){
+      const own=spots.filter(l=>b.kind.lines[l.name]&&whole(l));
+      if(own.includes(b.ledge)){b.about=b.ledge;speak(b);return}
+      if(own.length){
+        // Stand on the video, or in front of it at the bottom of the screen if there is no room on top.
+        const l=pick(own);star=b;b.about=l;hop(b,inView(l,h)?l:FLOOR,l);return;
+      }
     }
     b.next-=dt;
     if(b.next<0&&settled){b.next=rand(4,11);hop(b);if(b.hop)return}
@@ -257,7 +268,7 @@
     const home=inView(spots[0],90)?spots[0]:FLOOR;
     bots=KINDS.map((kind,i)=>{
       const el=document.createElement('canvas');layers[home.floor?'floor':'page'].append(el);
-      const b={kind,el,ledge:home,floor:home.floor,x:width()*[.06,.42,.22][i],y:home.y,dir:i===1?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null,talk:0,said:0,quiet:[5,3,1.5][i],bubble:null};
+      const b={kind,el,ledge:home,floor:home.floor,x:width()*[.06,.42,.22][i],y:home.y,dir:i===1?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null,talk:0,said:0,about:null,quiet:performance.now()+[5,3,1.5][i]*1000,bubble:null};
       draw(b);return b;
     });
     layout.observe(document.body);
