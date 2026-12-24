@@ -1,7 +1,7 @@
 // Pixel versions of ergoCub, R1 and the Franka Panda + XHand that wander around the page.
 // Drawn by hand from IIT photos. One character is one pixel; '.' is empty.
 {
-  const COLORS={K:'#2f3556',W:'#ffffff',G:'#c3cdd6',D:'#14161f',S:'#8a94a3',O:'#ec9a33',Y:'#ffe06b',B:'#5b8cff'};
+  const COLORS={K:'#2f3556',W:'#ffffff',G:'#c3cdd6',D:'#14161f',S:'#8a94a3',O:'#3565d6',Y:'#ffe06b',B:'#5b8cff'};
   const ERGO_TOP=[
     '......KKKK......',
     '....KKKKKKKK....',
