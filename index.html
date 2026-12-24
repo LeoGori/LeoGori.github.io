@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leonardo Gori</title>
+<meta name="description" content="Imitation learning for dexterous manipulation on real robots, at the Italian Institute of Technology in Genoa.">
+<meta property="og:title" content="What I'm doing at IIT">
+<meta property="og:description" content="Teaching robots to use their hands by showing them how.">
+<meta property="og:image" content="https://leogori.github.io/media/lamp.jpg">
+<meta property="og:url" content="https://leogori.github.io/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦾</text></svg>">
+<style>
+@font-face{font-family:Familjen;src:url(media/familjen-grotesk.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171c);--ink:light-dark(#15171c,#f1f0ec);--soft:light-dark(#555a63,#a9adb6);--table:light-dark(#dcb988,#3a2d1c);--link:light-dark(#1c35d6,#9fb0ff);--line:light-dark(#d9dade,#343842)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Familjen,system-ui,sans-serif}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+h1{font-size:clamp(38px,6.4vw,68px);line-height:1.02;letter-spacing:-.025em;margin:0 0 .4em;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.015em;margin:0 0 24px;text-wrap:balance}
+header,section,footer{padding:clamp(36px,6vw,72px) max(5vw,16px)}
+header>div,section>div,footer>div{max-width:1120px;margin:auto}
+header{background:var(--table)}
+header a{color:inherit}
+header>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+header p{font-size:clamp(18px,1.8vw,21px);max-width:34em;margin:0}
+figure{margin:0}
+video{display:block;width:100%;height:auto;border-radius:6px;background:#222}
+figcaption{margin-top:10px}
+figcaption span{color:var(--soft);white-space:nowrap}
+header figcaption span{color:inherit}
+.robots{padding-bottom:0}
+dl{margin:0;border-bottom:1px solid var(--line)}
+dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:4px 24px;padding:16px 0;border-top:1px solid var(--line)}
+dt{font-weight:700}dd{margin:0}dd:nth-of-type(1){color:var(--soft)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.two{display:grid;grid-template-columns:minmax(0,2.07fr) minmax(0,1fr);gap:24px;align-items:end}
+ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 40px}
+li{padding-top:14px;border-top:1px solid var(--line)}
+footer{background:var(--table)}
+footer>div{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+footer a{color:inherit;padding:10px 0}
+button{font:inherit;color:inherit;background:none;border:1.5px solid;border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer;margin-left:auto}
+@media(max-width:640px){header>div,ul{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.two{grid-template-columns:minmax(0,1fr)}.two figure:last-child{max-width:270px}dl div{grid-template-columns:minmax(0,1fr)}button{margin-left:0}}
+</style>
+</head>
+<body>
+<header><div>
+  <div>
+    <h1>What I'm doing at IIT</h1>
+    <p>Hi, I'm <a href="https://www.linkedin.com/in/leonardo-gori">Leonardo</a>. I work with robots at the <a href="https://www.iit.it/web/humanoid-sensing-and-perception">Italian Institute of Technology</a> in Genoa. My latest work is on <strong>imitation learning for dexterous manipulation</strong>: teaching robots to use their hands by showing them how, on real robots.</p>
+  </div>
+  <figure>
+    <video src="media/lamp.mp4" poster="media/lamp.jpg" width="540" height="674" muted loop playsinline preload="none" aria-label="A person wearing touch gloves guides a robot arm and hand to switch on a lamp"></video>
+    <figcaption>Switching on a lamp, with touch gloves <span>· 6× speed</span></figcaption>
+  </figure>
+</div></header>
+<main>
+<section class="robots"><div>
+  <h2>The robots</h2>
+  <dl>
+    <div><dt>Franka Panda + XHand</dt><dd>Robot arm with a five-fingered hand</dd><dd>Handling objects by imitating people</dd></div>
+    <div><dt>ergoCub</dt><dd>Humanoid</dd><dd>Moving things together with a person</dd></div>
+    <div><dt>R1</dt><dd>Humanoid on wheels</dd><dd>Moving things together, talking with people and finding its way around</dd></div>
+  </dl>
+</div></section>
+<section><div>
+  <h2>Franka Panda + XHand: learning to use a hand</h2>
+  <div class="three">
+    <figure><video src="media/card.mp4" poster="media/card.jpg" width="540" height="674" muted loop playsinline preload="none" aria-label="Teleoperating the robot arm and hand to handle a card"></video><figcaption>Handling a card <span>· 4× speed</span></figcaption></figure>
+    <figure><video src="media/shaker.mp4" poster="media/shaker.jpg" width="540" height="674" muted loop playsinline preload="none" aria-label="Teleoperating the robot arm and hand to handle a shaker"></video><figcaption>Handling a shaker <span>· 6× speed</span></figcaption></figure>
+    <figure><video src="media/cup.mp4" poster="media/cup.jpg" width="480" height="600" muted loop playsinline preload="none" aria-label="Teleoperating the robot arm and hand with a headset and touch gloves to handle a cup"></video><figcaption>Handling a cup, with touch gloves <span>· 2× speed</span></figcaption></figure>
+  </div>
+</div></section>
+<section style="padding-top:0"><div>
+  <h2>ergoCub and R1: moving things together</h2>
+  <div class="two">
+    <figure><video src="media/r1.mp4" poster="media/r1.jpg" width="600" height="516" muted loop playsinline preload="none" aria-label="A person with a headset teleoperates R1, which holds a handle together with another person"></video><figcaption>Teleoperating R1 with a handle <span>· 4× speed</span></figcaption></figure>
+    <figure><video src="media/ergocub.mp4" poster="media/ergocub.jpg" width="540" height="960" muted loop playsinline preload="none" aria-label="After training, ergoCub moves the handle together with a person"></video><figcaption>ergoCub after training <span>· 1.5× speed</span></figcaption></figure>
+  </div>
+</div></section>
+<section style="padding-top:0"><div>
+  <h2>Also on the bench</h2>
+  <ul>
+    <li><a href="https://github.com/convince-project/UC3/blob/main/src/skills/dialog_skill/readme.md">Chatting with R1</a>, which answers questions out loud</li>
+    <li>Helping R1 recognise what's around it to find its way</li>
+    <li><a href="https://github.com/LeoGori/sharingan">Helping a robot tell</a> when someone is looking at it</li>
+    <li><a href="https://github.com/LeoGori/gelsight_ros2_reader">Giving robots a sense of touch</a></li>
+  </ul>
+</div></section>
+</main>
+<footer><div>
+  <a href="https://www.linkedin.com/in/leonardo-gori">LinkedIn</a>
+  <a href="https://github.com/LeoGori">GitHub</a>
+  <button id="toggle" type="button">Pause videos</button>
+</div></footer>
+<script>
+{
+  const videos=[...document.querySelectorAll('video')],btn=document.getElementById('toggle'),seen=new Set();
+  let on=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const sync=()=>{btn.textContent=on?'Pause videos':'Play videos';for(const v of videos)on&&seen.has(v)?v.play().catch(()=>{}):v.pause()};
+  const io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?seen.add(e.target):seen.delete(e.target);sync()},{rootMargin:'100px'});
+  videos.forEach(v=>io.observe(v));
+  btn.onclick=()=>{on=!on;sync()};
+  sync();
+}
+</script>
+</body>
+</html>
