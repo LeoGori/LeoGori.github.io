@@ -108,53 +108,71 @@
 
   KINDS.push({frames:[['open',0,0],['open',0,1],['open',1,0],['shut',1,1],['shut',1,0],['shut',0,1],['shut',0,0],['open',0,1]].map(a=>paint(panda(...a))),rate:190,speed:34,bob:0});
 
-  let layer=null,bots=[],raf=0,last=0,moving=true;
+  // Robots live in one of two layers, so the browser itself keeps them in place while scrolling:
+  // 'page' scrolls with the content, 'floor' is pinned to the bottom of the screen.
+  // y is where the feet are: page pixels in 'page', pixels from the bottom edge (0 or less) in 'floor'.
+  let layers=null,bots=[],spots=[],raf=0,last=0,moving=true,scrolled=0,wide=0;
   const scale=()=>innerWidth<700?2:3;
   const width=()=>document.documentElement.clientWidth;
+  const height=()=>layers.floor.getBoundingClientRect().height;
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  const size=b=>{const s=scale(),f=b.kind.frames[0];return[f.width*s,f.height*s]};
 
-  // Things a robot can stand on, in page coordinates. The bottom of the window always counts.
-  const ledges=()=>{
-    const out=[{x0:0,x1:width(),y:()=>scrollY+innerHeight}];
-    const add=(el,edge)=>{
-      const at=()=>el.getBoundingClientRect(),r=at();
-      out.push({x0:Math.max(0,r.left),x1:Math.min(width(),r.right),y:()=>at()[edge]+scrollY});
-    };
-    add(document.querySelector('header'),'bottom');
-    document.querySelectorAll('main video').forEach(v=>add(v,'top'));
-    add(document.querySelector('footer'),'top');
-    return out;
+  const FLOOR={floor:true,y:0,x0:0,get x1(){return width()}};
+  // Edges in the page to stand on. Measured once, then again only if the layout changes.
+  const measure=()=>{
+    const list=[[document.querySelector('header'),'bottom'],[document.querySelector('footer'),'top'],
+      ...[...document.querySelectorAll('main video')].map(v=>[v,'top'])];
+    const old=spots;
+    spots=list.map(([el,edge])=>{
+      const r=el.getBoundingClientRect();
+      return{el,floor:false,y:Math.round(r[edge]+scrollY),x0:Math.max(0,r.left),x1:Math.min(width(),r.right)};
+    });
+    for(const b of bots){
+      const same=l=>l&&!l.floor?spots.find(n=>n.el===l.el):l;
+      b.ledge=same(b.ledge);if(b.hop)b.hop.ledge=same(b.hop.ledge);
+    }
   };
-  const visible=(l,h)=>{const y=l.y()-scrollY;return y>h&&y<=innerHeight+1};
+  const inView=(l,h)=>l.floor||(l.y-scrollY>h&&l.y-scrollY<=height());
 
-  const hop=(b,h,w)=>{
-    const from=b.ledge.y(),near=ledges().filter(l=>visible(l,h)&&l.x1-l.x0>w*1.5&&Math.abs(l.y()-from)>4);
-    if(!near.length)return false;
+  const place=(b,floor)=>{
+    if(b.floor===floor)return;
+    b.y+=floor?-scrollY-height():scrollY+height();
+    b.floor=floor;layers[floor?'floor':'page'].append(b.el);
+  };
+  const hop=b=>{
+    const[w,h]=size(b);
+    const near=[FLOOR,...spots].filter(l=>l!==b.ledge&&inView(l,h)&&l.x1-l.x0>w*1.5);
+    if(!near.length)return;
     const l=near[Math.floor(Math.random()*near.length)];
-    const x=Math.min(l.x1-w,Math.max(l.x0,b.x+(Math.random()-.5)*300));
+    place(b,l.floor);
+    const x=Math.min(l.x1-w,Math.max(l.x0,b.x+rand(-150,150)));
     b.hop={t:0,x0:b.x,y0:b.y,x1:x,ledge:l};b.dir=x<b.x?-1:1;
-    return true;
   };
   const draw=b=>{
-    const s=scale(),f=b.kind.frames[b.frame],c=b.el;
+    const s=scale(),f=b.kind.frames[b.frame],c=b.el,h=f.height*s;
     if(b.drawn!==f){c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0);b.drawn=f}
-    c.style.width=f.width*s+'px';c.style.height=f.height*s+'px';
+    if(b.scale!==s){c.style.width=f.width*s+'px';c.style.height=h+'px';b.scale=s}
     const lift=b.kind.bob&&!b.hop&&b.frame%2?s/2:0;
-    c.style.transform=`translate(${Math.round(b.x)}px,${Math.round(b.y-f.height*s-lift)}px) scaleX(${b.dir})`;
+    c.style.transform=`translate(${Math.round(b.x)}px,${Math.round(b.y-(b.floor?0:h)-lift)}px) scaleX(${b.dir})`;
   };
-  const step=(b,dt)=>{
-    const s=scale(),f=b.kind.frames[0],w=f.width*s,h=f.height*s;
+  const step=(b,dt,settled)=>{
+    const[w,h]=size(b);
     if(b.hop){
       const j=b.hop;j.t=Math.min(1,j.t+dt/.75);
-      const y1=j.ledge.y();
       b.x=j.x0+(j.x1-j.x0)*j.t;
-      b.y=j.y0+(y1-j.y0)*j.t-Math.sin(Math.PI*j.t)*70;
-      if(j.t===1){b.ledge=j.ledge;b.hop=null;b.next=4+Math.random()*7}
+      b.y=j.y0+(j.ledge.y-j.y0)*j.t-Math.sin(Math.PI*j.t)*70;
+      if(j.t===1){b.ledge=j.ledge;b.hop=null;b.next=rand(4,11)}
       return;
     }
-    b.y=b.ledge.y();
-    if(!visible(b.ledge,h)){b.y=Math.max(scrollY,Math.min(scrollY+innerHeight+h,b.y));if(hop(b,h,w))return}
+    b.y=b.ledge.y;
+    // Left behind by scrolling: wait for the page to stop, then hop in from the nearest screen edge.
+    if(!inView(b.ledge,h)){
+      if(settled){b.y=Math.max(scrollY,Math.min(scrollY+height()+h,b.y));hop(b)}
+      return;
+    }
     b.next-=dt;
-    if(b.next<0){b.next=4+Math.random()*7;if(hop(b,h,w))return}
+    if(b.next<0&&settled){b.next=rand(4,11);hop(b);if(b.hop)return}
     b.x+=b.dir*b.kind.speed*dt;
     if(b.x<=b.ledge.x0){b.x=b.ledge.x0;b.dir=1}
     if(b.x>=b.ledge.x1-w){b.x=b.ledge.x1-w;b.dir=-1}
@@ -163,23 +181,42 @@
   const tick=now=>{
     // The first frame's timestamp can be earlier than start(), so never step backwards.
     const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
-    for(const b of bots){if(moving)step(b,dt);else if(!b.hop)b.y=b.ledge.y();draw(b)}
+    if(moving){const settled=performance.now()-scrolled>200;for(const b of bots){step(b,dt,settled);draw(b)}}
     raf=requestAnimationFrame(tick);
   };
+  const redraw=()=>{for(const b of bots){if(!b.hop)b.y=b.ledge.y;draw(b)}};
+  const layout=new ResizeObserver(()=>{
+    if(!layers)return;
+    measure();
+    // Only a new width counts. Phones also change the height whenever the address bar slides away.
+    if(width()!==wide){
+      wide=width();
+      for(const b of bots){const l=b.hop?b.hop.ledge:b.ledge;b.hop=null;b.ledge=l;b.x=Math.max(l.x0,Math.min(b.x,l.x1-size(b)[0]))}
+    }
+    redraw();
+  });
+  addEventListener('scroll',()=>{scrolled=performance.now()},{passive:true});
+
   const start=()=>{
-    if(layer)return;
-    layer=document.createElement('div');layer.className='bots';layer.setAttribute('aria-hidden','true');
-    document.body.append(layer);
-    const all=ledges();
+    if(layers)return;
+    layers={};
+    for(const k of['page','floor']){
+      const d=layers[k]=document.createElement('div');d.className='bots '+k;d.setAttribute('aria-hidden','true');document.body.append(d);
+    }
+    wide=width();measure();
+    const home=inView(spots[0],90)?spots[0]:FLOOR;
     bots=KINDS.map((kind,i)=>{
-      const el=document.createElement('canvas');layer.append(el);
-      const home=all[1]&&visible(all[1],90)?all[1]:all[0];
-      const b={kind,el,ledge:home,x:width()*[.06,.42,.22][i],dir:i===1?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null};
-      b.y=home.y();draw(b);return b;
+      const el=document.createElement('canvas');layers[home.floor?'floor':'page'].append(el);
+      const b={kind,el,ledge:home,floor:home.floor,x:width()*[.06,.42,.22][i],y:home.y,dir:i===1?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null};
+      draw(b);return b;
     });
+    layout.observe(document.body);
     last=performance.now();raf=requestAnimationFrame(tick);
   };
-  const stop=()=>{cancelAnimationFrame(raf);layer?.remove();layer=null;bots=[]};
-  addEventListener('resize',()=>{for(const b of bots){b.ledge=ledges()[0];b.hop=null;b.x=Math.min(b.x,width()-80)}});
+  const stop=()=>{
+    cancelAnimationFrame(raf);layout.disconnect();
+    if(layers)for(const k in layers)layers[k].remove();
+    layers=null;bots=[];
+  };
   window.leoBots={start,stop,move:v=>{moving=v}};
 }

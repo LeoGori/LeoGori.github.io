@@ -29,7 +29,9 @@ header{padding-top:16px}
 .modes button{margin:0;border-color:transparent}
 .modes button[aria-pressed=true]{background:var(--head);color:var(--band)}
 .bots{position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:5}
+.bots.floor{position:fixed}
 .bots canvas{position:absolute;left:0;top:0;image-rendering:pixelated;will-change:transform}
+.floor canvas{top:auto;bottom:0}
 header>.intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
 header p{font-size:clamp(18px,1.8vw,21px);max-width:34em;margin:0}
 figure{margin:0}
