@@ -1,4 +1,4 @@
-// Leo mode: pixel versions of ergoCub, R1 and the Franka Panda + XHand that wander around the page.
+// Pixel versions of ergoCub, R1 and the Franka Panda + XHand that wander around the page.
 // Drawn by hand from IIT photos. One character is one pixel; '.' is empty.
 {
   const COLORS={K:'#2f3556',W:'#ffffff',G:'#c3cdd6',D:'#14161f',S:'#8a94a3',O:'#ec9a33',Y:'#ffe06b',B:'#5b8cff'};
@@ -213,10 +213,5 @@
     layout.observe(document.body);
     last=performance.now();raf=requestAnimationFrame(tick);
   };
-  const stop=()=>{
-    cancelAnimationFrame(raf);layout.disconnect();
-    if(layers)for(const k in layers)layers[k].remove();
-    layers=null;bots=[];
-  };
-  window.leoBots={start,stop,move:v=>{moving=v}};
+  window.robots={start,move:v=>{moving=v}};
 }

@@ -56,23 +56,19 @@ button{font:inherit;color:inherit;background:none;border:1.5px solid;border-radi
 <script>
 {
   // Choice comes from ?mode=, then the last visit, then the system setting.
-  const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-  const asked=new URLSearchParams(location.search).get('mode'),root=document.documentElement;
-  const mode=['light','dark','leo'].includes(asked)?asked:store.get('mode');
-  const theme=mode==='light'||mode==='dark'?mode:store.get('theme');
-  if(theme)root.dataset.theme=theme;
-  root.dataset.mode=mode||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
-  window.siteStore=store;
+  const ok=m=>m==='light'||m==='dark'?m:null;
+  let saved=null;try{saved=ok(localStorage.getItem('theme'))}catch{}
+  const theme=ok(new URLSearchParams(location.search).get('mode'))||saved;
+  if(theme)document.documentElement.dataset.theme=theme;
 }
 </script>
 <script src="robots.js" defer></script>
 </head>
 <body>
 <header>
-<div class="modes" role="group" aria-label="Page mode">
+<div class="modes" role="group" aria-label="Colour theme">
   <button type="button" data-mode="light">Light</button>
   <button type="button" data-mode="dark">Dark</button>
-  <button type="button" data-mode="leo">Leo</button>
 </div>
 <div class="intro">
   <div>
@@ -127,30 +123,18 @@ button{font:inherit;color:inherit;background:none;border:1.5px solid;border-radi
 {
   const videos=[...document.querySelectorAll('video')],btn=document.getElementById('toggle'),seen=new Set();
   let on=!matchMedia('(prefers-reduced-motion:reduce)').matches;
-  // Robots move on their own switch: picking Leo mode always starts them.
-  let walk=on||siteStore.get('mode')==='leo';
-  const active=()=>on||(walk&&document.documentElement.dataset.mode==='leo');
-  const sync=()=>{btn.textContent=active()?'Pause motion':'Play motion';for(const v of videos)on&&seen.has(v)?v.play().catch(()=>{}):v.pause();window.leoBots?.move(walk)};
+  const sync=()=>{btn.textContent=on?'Pause motion':'Play motion';for(const v of videos)on&&seen.has(v)?v.play().catch(()=>{}):v.pause();window.robots?.move(on)};
   const io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?seen.add(e.target):seen.delete(e.target);sync()},{rootMargin:'100px'});
   videos.forEach(v=>io.observe(v));
-  btn.onclick=()=>{on=walk=!active();sync()};
+  btn.onclick=()=>{on=!on;sync()};
   sync();
 
-  const root=document.documentElement,modes=[...document.querySelectorAll('[data-mode]')].filter(b=>b!==root);
-  const show=()=>{
-    const m=root.dataset.mode;
-    modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
-    sync();
-    if(window.leoBots){m==='leo'?leoBots.start():leoBots.stop()}
-  };
-  modes.forEach(b=>b.onclick=()=>{
-    const m=b.dataset.mode;root.dataset.mode=m;siteStore.set('mode',m);
-    if(m==='leo')walk=true;
-    // Leo mode keeps whichever colours were showing.
-    if(m!=='leo'){root.dataset.theme=m;siteStore.set('theme',m)}
-    show();
-  });
-  show();addEventListener('DOMContentLoaded',show);
+  const root=document.documentElement,modes=[...document.querySelectorAll('.modes button')],system=matchMedia('(prefers-color-scheme:dark)');
+  const show=()=>{const t=root.dataset.theme||(system.matches?'dark':'light');modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===t))};
+  modes.forEach(b=>b.onclick=()=>{root.dataset.theme=b.dataset.mode;try{localStorage.setItem('theme',b.dataset.mode)}catch{}show()});
+  system.addEventListener('change',show);
+  show();
+  addEventListener('DOMContentLoaded',()=>{robots.move(on);robots.start()});
 }
 </script>
 </body>
