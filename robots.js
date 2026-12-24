@@ -131,10 +131,11 @@
   const measure=()=>{
     const list=[[document.querySelector('header'),'bottom'],[document.querySelector('footer'),'top'],
       ...[...document.querySelectorAll('video')].map(v=>[v,'top'])];
-    const old=spots;
+    // The theme buttons sit just above the first video: robots stop before them.
+    const m=document.querySelector('.modes button').getBoundingClientRect(),tall=26*scale();
     spots=list.map(([el,edge])=>{
-      const r=el.getBoundingClientRect();
-      return{el,name:(el.getAttribute('src')||'').replace(/^.*\/|\..*$/g,''),floor:false,y:Math.round(r[edge]+scrollY),top:r.top+scrollY,bottom:r.bottom+scrollY,x0:Math.max(0,r.left),x1:Math.min(width(),r.right)};
+      const r=el.getBoundingClientRect(),end=edge==='top'&&r.top>m.top&&r.top-tall<m.bottom?m.left-12:width();
+      return{el,name:(el.getAttribute('src')||'').replace(/^.*\/|\..*$/g,''),floor:false,y:Math.round(r[edge]+scrollY),top:r.top+scrollY,bottom:r.bottom+scrollY,x0:Math.max(0,r.left),x1:Math.min(end,r.right)};
     });
     for(const b of bots){
       const same=l=>l&&!l.floor?spots.find(n=>n.el===l.el):l;
@@ -163,19 +164,20 @@
     const[w,h]=size(b),lines=b.kind.lines[b.about.name],d=document.createElement('div');
     star=b;b.talk=2.8;
     d.className='say';d.textContent=lines[b.said++%lines.length];b.el.after(d);b.bubble=d;
-    const bw=d.offsetWidth,bh=d.offsetHeight,top=b.y-h+(b.floor?height():0),edge=b.floor?0:scrollY;
-    let x=b.x+w/2-bw/2,y=top-bh-10,side='up';
-    // No room above: talk sideways instead.
-    if(y<edge+4){side=b.x>bw+20?'left':'right';x=side==='left'?b.x-bw-10:b.x+w+10;y=top+6}
-    x=Math.max(8,Math.min(x,width()-bw-8));
+    const bw=d.offsetWidth,bh=d.offsetHeight,top=b.y-h+(b.floor?height():0);
+    // Beside the robot, where the page keeps a clear strip. Above it only if neither side has room.
+    const side=b.x>bw+18?'left':b.x+w+bw+18<width()?'right':'up';
+    const x=side==='left'?b.x-bw-10:side==='right'?b.x+w+10:Math.max(8,Math.min(b.x+w/2-bw/2,width()-bw-8));
+    const y=side==='up'?top-bh-10:top+6;
     d.classList.add(side);d.style.left=x+'px';d.style.top=y+'px';
     d.style.setProperty('--tail',Math.max(12,Math.min(bw-12,b.x+w/2-x))+'px');
   };
   // 'about' is the robot's own video, when it is hopping over to talk about it.
   const hop=(b,to,about)=>{
     const[w,h]=size(b);
-    const near=to?[to]:[FLOOR,...spots].filter(l=>l!==b.ledge&&inView(l,h)&&l.x1-l.x0>w*1.5);
-    if(!near.length)return;
+    // The bottom of the screen may have text on it, so it is only used when there is no line in view.
+    let near=to?[to]:spots.filter(l=>l!==b.ledge&&inView(l,h)&&l.x1-l.x0>w*1.5);
+    if(!near.length){if(b.floor||inView(b.ledge,h))return;near=[FLOOR]}
     const l=pick(near);
     place(b,l.floor);
     const box=about||l,x=Math.min(box.x1-w,Math.max(box.x0,b.x+rand(-150,150)));
@@ -224,6 +226,7 @@
         const l=pick(own);star=b;b.about=l;hop(b,inView(l,h)?l:FLOOR,l);return;
       }
     }
+    if(b.floor&&settled&&b.next>1.5&&spots.some(l=>inView(l,h)))b.next=rand(.3,1.5);
     b.next-=dt;
     if(b.next<0&&settled){b.next=rand(4,11);hop(b);if(b.hop)return}
     b.x+=b.dir*b.kind.speed*dt;
