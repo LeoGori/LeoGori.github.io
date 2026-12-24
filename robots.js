@@ -178,10 +178,18 @@
     if(b.x>=b.ledge.x1-w){b.x=b.ledge.x1-w;b.dir=-1}
     b.clock+=dt*1000;b.frame=Math.floor(b.clock/b.kind.rate)%b.kind.frames.length;
   };
+  // While motion is off nobody walks or hops, so anyone scrolled out of sight just stands on the floor.
+  const keepInView=b=>{
+    const[w,h]=size(b);
+    if(b.floor||inView(b,h))return;
+    b.hop=null;b.ledge=FLOOR;place(b,true);b.y=0;b.x=Math.max(0,Math.min(b.x,width()-w));draw(b);
+  };
   const tick=now=>{
     // The first frame's timestamp can be earlier than start(), so never step backwards.
     const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
-    if(moving){const settled=performance.now()-scrolled>200;for(const b of bots){step(b,dt,settled);draw(b)}}
+    const settled=performance.now()-scrolled>200;
+    if(moving)for(const b of bots){step(b,dt,settled);draw(b)}
+    else if(settled)bots.forEach(keepInView);
     raf=requestAnimationFrame(tick);
   };
   const redraw=()=>{for(const b of bots){if(!b.hop)b.y=b.ledge.y;draw(b)}};
