@@ -41,6 +41,8 @@ main section:last-child{padding-bottom:var(--walk)}
 .up::after{left:calc(var(--tail) - 5px);bottom:-4px}.left::after{right:-4px;top:11px}.right::after{left:-4px;top:11px}
 header>.intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
 header p{font-size:clamp(18px,1.8vw,21px);max-width:34em;margin:0}
+header .links{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:14px}
+.links a{padding:10px 0;font-weight:600}
 figure{margin:0}
 video{display:block;width:100%;height:auto;border-radius:6px;background:#222}
 figcaption{margin-top:10px}
@@ -82,6 +84,7 @@ button{font:inherit;color:inherit;background:none;border:1.5px solid;border-radi
   <div>
     <h1>What I'm doing at IIT</h1>
     <p>Hi, I'm <a href="https://www.linkedin.com/in/leonardo-gori">Leonardo</a>. I work with robots at the <a href="https://www.iit.it/web/humanoid-sensing-and-perception">Italian Institute of Technology</a> in Genoa. My latest work is on <strong>imitation learning for dexterous manipulation</strong>: teaching robots to use their hands by showing them how, on real robots.</p>
+    <p class="links"><a href="https://github.com/LeoGori">GitHub</a><a href="https://www.linkedin.com/in/leonardo-gori">LinkedIn</a></p>
   </div>
   <figure>
     <video src="media/lamp.mp4" poster="media/lamp.jpg" width="540" height="674" muted loop playsinline preload="none" aria-label="A person wearing touch gloves guides a robot arm and hand to switch on a lamp"></video>
