@@ -1,4 +1,4 @@
-// Leo mode: pixel versions of IIT's ergoCub and R1 that wander around the page.
+// Leo mode: pixel versions of ergoCub, R1 and the Franka Panda + XHand that wander around the page.
 // Drawn by hand from IIT photos. One character is one pixel; '.' is empty.
 {
   const COLORS={K:'#2f3556',W:'#ffffff',G:'#c3cdd6',D:'#14161f',S:'#8a94a3',O:'#ec9a33',Y:'#ffe06b',B:'#5b8cff'};
@@ -57,6 +57,44 @@
     return [...rows,'..KKKKK....KKKKK..'];
   };
 
+  // Franka Panda arm with the XHand, on a little cart so it can come along.
+  const PANDA=[
+    '......KKKKK.............',
+    '.....KWWWWWKKK..........',
+    '....KWWDDWWWWWKKK.......',
+    '....KWDSSDWWWWWWWKK.....',
+    '....KWDSSDWGGWWWWWWK....',
+    '....KWWDDWWKKKGWWWWWK...',
+    '.....KWWWWK...KKGWDDWK..',
+    '.....KWWWK......KWDDWK..',
+    '.....KWWWK.......KWWWK..',
+    '.....KGWWK.......KGGGK..',
+    '.....KDDDK.......KDDDDK.'];
+  const PANDA_LOW=[
+    '....KWWWWWK.............',
+    '....KWDDWWK.............',
+    '....KWDDWWK.............',
+    '....KWWWWK..............',
+    '.....KWWWK..............',
+    '.....KGWWK..............',
+    '....KWWWWWKK............',
+    '....KWBBWWWK............',
+    '....KWWWWWWK............',
+    '..KKKKKKKKKKKKKK........',
+    '..KGGGGGGGGGGGGK........',
+    '..KKKKKKKKKKKKKK........'];
+  const HANDS={
+    open:['KDDDDDDK','KDSDDSDK','KDKDKDKD','KSKSKSKS','.K.K.K.K'],
+    shut:['KDDDDDDK','KDSSSSDK','KDDDDDDK','.KSKSKK.','........']};
+  const panda=(hand,dip,spot)=>{
+    const rows=[...PANDA,'.....KWWWK..............',...PANDA_LOW];
+    HANDS[hand].forEach((h,i)=>{rows[11+i]=rows[11+i].slice(0,16)+h});
+    // Dip the forearm by one pixel, so the arm nods as it goes.
+    const out=dip?rows.map((r,y)=>y<5||y>17?r:r.slice(0,14)+rows[y-1].slice(14)):rows;
+    const w=spot?'KDSDK':'KSDSK';
+    return [...out,'...'+w+'..'+w+'.........','....KKK....KKK..........'];
+  };
+
   const paint=rows=>{
     const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;
     const g=c.getContext('2d');
@@ -67,6 +105,8 @@
   const KINDS=[
     {frames:['stride','stand','lift','stand'].map(ergo),rate:130,speed:42,bob:1},
     {frames:[[2,0],[4,2],[2,4],[0,2]].map(r1),rate:110,speed:58,bob:0}];
+
+  KINDS.push({frames:[['open',0,0],['open',0,1],['open',1,0],['shut',1,1],['shut',1,0],['shut',0,1],['shut',0,0],['open',0,1]].map(a=>paint(panda(...a))),rate:190,speed:34,bob:0});
 
   let layer=null,bots=[],raf=0,last=0,moving=true;
   const scale=()=>innerWidth<700?2:3;
@@ -121,7 +161,8 @@
     b.clock+=dt*1000;b.frame=Math.floor(b.clock/b.kind.rate)%b.kind.frames.length;
   };
   const tick=now=>{
-    const dt=Math.min(.05,(now-last)/1000);last=now;
+    // The first frame's timestamp can be earlier than start(), so never step backwards.
+    const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
     for(const b of bots){if(moving)step(b,dt);else if(!b.hop)b.y=b.ledge.y();draw(b)}
     raf=requestAnimationFrame(tick);
   };
@@ -133,12 +174,12 @@
     bots=KINDS.map((kind,i)=>{
       const el=document.createElement('canvas');layer.append(el);
       const home=all[1]&&visible(all[1],90)?all[1]:all[0];
-      const b={kind,el,ledge:home,x:width()*(i?.34:.12),dir:i?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null};
+      const b={kind,el,ledge:home,x:width()*[.06,.42,.22][i],dir:i===1?-1:1,frame:1%kind.frames.length,clock:0,next:3+i*2,hop:null};
       b.y=home.y();draw(b);return b;
     });
     last=performance.now();raf=requestAnimationFrame(tick);
   };
   const stop=()=>{cancelAnimationFrame(raf);layer?.remove();layer=null;bots=[]};
-  addEventListener('resize',()=>{for(const b of bots){b.ledge=ledges()[0];b.hop=null;b.x=Math.min(b.x,width()-60)}});
+  addEventListener('resize',()=>{for(const b of bots){b.ledge=ledges()[0];b.hop=null;b.x=Math.min(b.x,width()-80)}});
   window.leoBots={start,stop,move:v=>{moving=v}};
 }

@@ -125,20 +125,25 @@ button{font:inherit;color:inherit;background:none;border:1.5px solid;border-radi
 {
   const videos=[...document.querySelectorAll('video')],btn=document.getElementById('toggle'),seen=new Set();
   let on=!matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const sync=()=>{btn.textContent=on?'Pause motion':'Play motion';for(const v of videos)on&&seen.has(v)?v.play().catch(()=>{}):v.pause();window.leoBots?.move(on)};
+  // Robots move on their own switch: picking Leo mode always starts them.
+  let walk=on||siteStore.get('mode')==='leo';
+  const active=()=>on||(walk&&document.documentElement.dataset.mode==='leo');
+  const sync=()=>{btn.textContent=active()?'Pause motion':'Play motion';for(const v of videos)on&&seen.has(v)?v.play().catch(()=>{}):v.pause();window.leoBots?.move(walk)};
   const io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?seen.add(e.target):seen.delete(e.target);sync()},{rootMargin:'100px'});
   videos.forEach(v=>io.observe(v));
-  btn.onclick=()=>{on=!on;sync()};
+  btn.onclick=()=>{on=walk=!active();sync()};
   sync();
 
   const root=document.documentElement,modes=[...document.querySelectorAll('[data-mode]')].filter(b=>b!==root);
   const show=()=>{
     const m=root.dataset.mode;
     modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
-    if(window.leoBots){leoBots.move(on);m==='leo'?leoBots.start():leoBots.stop()}
+    sync();
+    if(window.leoBots){m==='leo'?leoBots.start():leoBots.stop()}
   };
   modes.forEach(b=>b.onclick=()=>{
     const m=b.dataset.mode;root.dataset.mode=m;siteStore.set('mode',m);
+    if(m==='leo')walk=true;
     // Leo mode keeps whichever colours were showing.
     if(m!=='leo'){root.dataset.theme=m;siteStore.set('theme',m)}
     show();
